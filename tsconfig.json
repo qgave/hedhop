@@ -9,18 +9,24 @@
         "forceConsistentCasingInFileNames": true,
         "resolveJsonModule": true,
         "isolatedModules": true,
+        "allowImportingTsExtensions": true,
+        "noEmit": true,
         "jsx": "react-jsx",
-        "outDir": "./dist",
-        "rootDir": "./src",
-        "baseUrl": ".",
         "paths": {
-            "@/*": [
-                "./src/*"
-            ]
+            "#entry-runtime/rsc": ["./src/entry-runtime/rsc.ts"],
+            "#entry-runtime/ssr": ["./src/entry-runtime/ssr.ts"],
+            "#entry-runtime/client": ["./src/entry-runtime/client.ts"],
+            "hedhop": ["./src/index.ts"],
+            "hedhop/client": ["./src/public/client.ts"],
+            "hedhop/server": ["./src/public/server.ts"],
+            "hedhop/data": ["./src/public/data.ts"],
+            "hedhop/components": ["./src/public/components.ts"],
+            "hedhop/vite": ["./src/public/vite.ts"],
+            "hedhop/config": ["./src/public/config.ts"],
+            "hedhop/api": ["./src/public/api.ts"],
+            "hedhop/adapters/*": ["./src/integrations/adapters/*"],
+            "hedhop/package.json": ["./package.json"]
         },
-        "declaration": true,
-        "declarationMap": true,
-        "noEmit": false,
         "types": [
             "node",
             "vite/client"
@@ -32,7 +38,6 @@
     "exclude": [
         "src/**/*.test.ts",
         "src/**/*.spec.ts",
-        "src/**/__tests__/**/*",
-        "src/integrations/testing/**/*"
+        "src/**/__tests__/**/*"
     ]
 }
