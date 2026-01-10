@@ -32,7 +32,8 @@
         "test:coverage": "vitest run --coverage",
         "lint": "biome lint src entries tests scripts",
         "lint:fix": "biome lint --write src entries tests scripts",
-        "format": "biome format --write src entries tests scripts"
+        "format": "biome format --write src entries tests scripts",
+        "check:boundaries": "node scripts/check-boundaries.mjs"
     },
     "peerDependencies": {
         "@types/node": ">=22.0.0",
