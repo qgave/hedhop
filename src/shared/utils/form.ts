@@ -1,3 +1,5 @@
+import { isSafeRelativeRedirectPath } from './redirect-target'
+
 export interface ActionArgs {
     request: Request
     formData: FormData
@@ -11,27 +13,26 @@ export interface ActionResult<T = unknown> {
     fieldErrors?: Record<string, string[]>
 }
 
-function isRelativePath(path: string): boolean {
-    if (!path.startsWith('/') || path.startsWith('//')) return false
-    if (/^[a-z][a-z0-9+.-]*:/i.test(path)) return false
-    return true
-}
-
-export function redirect(path: string, status = 303): Response {
-    if (!isRelativePath(path)) {
+export const redirect = (path: string, status = 303): Response => {
+    if (!isSafeRelativeRedirectPath(path)) {
         throw new Error(`[Hedhop] Unsafe redirect path: "${path}". Redirects must be relative paths starting with /.`)
+    }
+    if (!Number.isInteger(status) || status < 300 || status > 399) {
+        throw new Error(`[Hedhop] Unsafe redirect status: ${status}. Redirects must use a 3xx status.`)
     }
     return new Response(null, { status, headers: { Location: path } })
 }
 
-export function json<T>(data: T, init?: ResponseInit): Response {
+export const json = <T>(data: T, init?: ResponseInit): Response => {
+    const headers = new Headers(init?.headers)
+    if (!headers.has('content-type')) headers.set('Content-Type', 'application/json')
     return new Response(JSON.stringify(data), {
         ...init,
-        headers: { 'Content-Type': 'application/json', ...init?.headers }
+        headers
     })
 }
 
-export async function parseFormData(request: Request): Promise<FormData> {
+export const parseFormData = async (request: Request): Promise<FormData> => {
     const contentType = request.headers.get('content-type') ?? ''
     if (contentType.includes('multipart/form-data') || contentType.includes('application/x-www-form-urlencoded')) {
         return request.formData()
@@ -39,6 +40,4 @@ export async function parseFormData(request: Request): Promise<FormData> {
     throw new Error(`expected form submission, got: ${contentType || 'no content-type'}`)
 }
 
-export function validationError(errors: Record<string, string[]>): ActionResult {
-    return { success: false, fieldErrors: errors }
-}
+export const validationError = (errors: Record<string, string[]>): ActionResult => ({ success: false, fieldErrors: errors })
