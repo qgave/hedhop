@@ -1,4 +1,4 @@
-import type { Params, PageProps, PageConfig } from './page'
+import type { Params, PageConfig } from './page'
 import type { Middleware } from './middleware'
 
 export type Route = PageRoute | MountRoute | LayoutRoute
@@ -7,9 +7,10 @@ type BaseRoute = {
     path?: string
     middleware?: Middleware[]
     error?: React.ReactElement
+    suspense?: boolean
 }
 
-export type PageRoute = BaseRoute & {
+type PageRoute = BaseRoute & {
     page: string
     path: string
     element?: never
@@ -18,7 +19,7 @@ export type PageRoute = BaseRoute & {
     mount?: never
 }
 
-export type MountRoute = BaseRoute & {
+type MountRoute = BaseRoute & {
     mount: string
     path: string
     element?: never
@@ -27,7 +28,7 @@ export type MountRoute = BaseRoute & {
     page?: never
 }
 
-export type LayoutRoute = BaseRoute & {
+type LayoutRoute = BaseRoute & {
     layout: string
     children: Route[]
     element?: never
@@ -48,7 +49,12 @@ export type RouteResult = {
     component: React.ReactNode
     config: PageConfig
     params: Params
+    pagePath?: string
+    layoutPaths?: string[]
+    status?: number
+    headers?: HeadersInit
     redirect?: { path: string; status: number; headers?: HeadersInit }
+    response?: Response
 }
 
 export type NavigationState = {

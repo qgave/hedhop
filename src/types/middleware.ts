@@ -17,9 +17,3 @@ export type Middleware = (ctx: MiddlewareContext) => MiddlewareResult | Promise<
 
 export type MwCtx = MiddlewareContext
 export type MwResult = MiddlewareResult
-
-
-export const next = (): MiddlewareResult => ({ type: 'next' })
-export const redirect = (path: string, status = 302): MiddlewareResult => ({ type: 'redirect', path, status })
-export const rewrite = (path: string): MiddlewareResult => ({ type: 'rewrite', path })
-export const error = (status: number, body?: string): MiddlewareResult => ({ type: 'error', status, body })
