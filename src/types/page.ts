@@ -4,23 +4,36 @@ export type PageParams = Params
 export type PageProps = { params: Params }
 export type LayoutProps = { children: React.ReactNode }
 
-export type Meta = {
+type Meta = {
     title?: string
     description?: string
+    ogTitle?: string
+    ogDescription?: string
     ogImage?: string
+    ogImageAlt?: string
+    ogUrl?: string
+    /** Open Graph object type. Alias: `type`. Defaults to `website`. */
+    ogType?: string
+    type?: string
+    twitterCard?: string
+    twitterSite?: string
+    twitterCreator?: string
+    twitterTitle?: string
+    twitterDescription?: string
+    twitterImage?: string
+    themeColor?: string
+    keywords?: string
     canonical?: string
     robots?: string
-    lang?: string
     [k: string]: string | undefined
 }
 export type PageMetadata = Meta
 
-export type SSRStrategy = 'full' | 'meta-only'
-
 export type PageConfig = {
     meta?: PageMetadata
     metadata?: PageMetadata
-    ssr?: SSRStrategy
+    /** Set true to opt into the router's Suspense boundary (default false). */
+    suspense?: boolean
     redirect?: string
     redirectStatus?: number
 }
