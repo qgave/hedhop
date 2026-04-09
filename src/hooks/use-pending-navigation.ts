@@ -2,7 +2,7 @@
 
 import { useNavigationState } from './use-navigation-state'
 
-export function usePendingNavigation(): boolean {
+export const usePendingNavigation = (): boolean => {
     const { isPending } = useNavigationState()
     return isPending
 }

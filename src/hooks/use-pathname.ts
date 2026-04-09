@@ -2,7 +2,7 @@
 
 import { useNavigationState } from './use-navigation-state'
 
-export function usePathname(): string {
+export const usePathname = (): string => {
     const { currentPath } = useNavigationState()
 
     return currentPath
