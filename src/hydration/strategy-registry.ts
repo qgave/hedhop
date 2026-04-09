@@ -1,8 +1,9 @@
-import type { RefObject } from 'react'
-import type { HydrationStrategy } from './micro'
-import { lazyObserve } from '../../shared/utils/lazy-observer'
+'use client'
 
-export type StrategyHandler = (
+import type { RefObject } from 'react'
+import { lazyObserve } from '../shared/utils/lazy-observer'
+
+type StrategyHandler = (
     load: () => void,
     ref: RefObject<HTMLElement | null>
 ) => void | (() => void)
