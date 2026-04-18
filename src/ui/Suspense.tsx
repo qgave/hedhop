@@ -6,18 +6,21 @@ import type { ElementType, HTMLAttributes } from 'react';
 export type StreamBoundaryProps = HTMLAttributes<HTMLElement> & {
     children: ReactNode;
     fallback?: ReactElement | null;
-    stream?: string;
-    priority?: 'eager' | 'high' | 'normal' | 'low';
     as?: ElementType;
 };
 
-export function StreamBoundary({ children, fallback, stream, priority = 'normal', as: Component = 'div', ...props }: StreamBoundaryProps) {
-    if (stream || priority !== 'normal') {
+export const StreamBoundary = ({ children, fallback, as, style, ...props }: StreamBoundaryProps) => {
+    const Component = as ?? 'div'
+    const needsWrapper = as !== undefined ||
+        style !== undefined ||
+        Object.keys(props).length > 0
+
+    if (needsWrapper) {
         return (
-            <Component data-stream-boundary={stream} data-hydrate-priority={priority} style={{ display: 'contents' }} {...props}>
+            <Component style={{ ...style, display: 'contents' }} {...props}>
                 <Suspense fallback={fallback ?? null}>{children}</Suspense>
             </Component>
         );
     }
     return <Suspense fallback={fallback ?? null}>{children}</Suspense>;
-}
+};
