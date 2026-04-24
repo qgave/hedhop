@@ -11,13 +11,13 @@ export type RouteErrorBoundaryProps = {
     extraKeys?: unknown[];
 };
 
-export function RouteErrorBoundary({ children, fallback, onError, extraKeys = [] }: RouteErrorBoundaryProps) {
+export const RouteErrorBoundary = ({ children, fallback, onError, extraKeys = [] }: RouteErrorBoundaryProps) => {
     const path = usePathname();
     return (
         <ErrorBoundary
             fallback={fallback ?? (({ error, reset }: ErrProps) => (
                 <div role="alert">
-                    <p>{error?.message ?? 'Page error'}</p>
+                    <p>{process.env.NODE_ENV === 'development' ? error?.message : 'Page error'}</p>
                     <button onClick={reset}>Retry</button>
                 </div>
             ))}
@@ -27,4 +27,4 @@ export function RouteErrorBoundary({ children, fallback, onError, extraKeys = []
             {children}
         </ErrorBoundary>
     );
-}
+};

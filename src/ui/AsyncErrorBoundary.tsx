@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, type ReactNode } from 'react';
-import { ErrorBoundary, type ErrProps, type ErrFallback } from './ErrorBoundary';
+import { ErrorBoundary, type ErrFallback } from './ErrorBoundary';
 
 export type AsyncErrorBoundaryProps = {
     children: ReactNode;
@@ -9,12 +9,20 @@ export type AsyncErrorBoundaryProps = {
     loader?: ReactNode;
     onError?: (error: Error) => void;
     resetKeys?: unknown[];
+    maxRetries?: number;
 };
 
-export function AsyncErrorBoundary({ children, fallback, loader, onError, resetKeys }: AsyncErrorBoundaryProps) {
+export const AsyncErrorBoundary = ({
+    children,
+    fallback,
+    loader,
+    onError,
+    resetKeys,
+    maxRetries,
+}: AsyncErrorBoundaryProps) => {
     return (
-        <ErrorBoundary fallback={fallback} onError={onError} resetKeys={resetKeys}>
+        <ErrorBoundary fallback={fallback} onError={onError} resetKeys={resetKeys} maxRetries={maxRetries}>
             <Suspense fallback={loader ?? <span aria-busy aria-label="Loading" />}>{children}</Suspense>
         </ErrorBoundary>
     );
-}
+};
