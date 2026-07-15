@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryCache, cache, cachedFetch, cachedOperation, createTypedCache, defineCache } from '../../../src/data/cache'
 import { requestContext, setContextStorage } from '../../../src/request/context'
+import { unstable_cache } from '../../../src/public/server'
 
 const noopContextStorage = {
     getStore: () => undefined,
@@ -747,3 +748,108 @@ describe('cachedFetch keys', () => {
     })
 })
 
+describe('defineCache and unstable_cache', () => {
+    it('caches global-scope calls by args and invalidates by tag', async () => {
+        const unique = `${Date.now()}-${Math.random()}`
+        const tag = `define-cache-tag-${unique}`
+        let calls = 0
+        const operation = defineCache(
+            async (id: string, bump: number) => {
+                calls++
+                return `${id}:${bump}:${calls}`
+            },
+            ['unit', unique],
+            { scope: 'global', tags: [tag], ttl: 60 }
+        )
+
+        expect(await operation('a', 1)).toBe('a:1:1')
+        expect(await operation('a', 1)).toBe('a:1:1')
+        expect(calls).toBe(1)
+
+        expect(await operation('b', 1)).toBe('b:1:2')
+        expect(calls).toBe(2)
+        expect(cache.invalidateTag(tag)).toBe(2)
+        expect(await operation('a', 1)).toBe('a:1:3')
+        expect(calls).toBe(3)
+        cache.invalidateTag(tag)
+    })
+
+    it('memoizes request-scope calls through the request store and keyParts', async () => {
+        setContextStorage(new AsyncLocalStorage())
+        const request = new Request('https://app.test/define-request')
+        let calls = 0
+        const operation = defineCache(
+            async (id: string) => `${id}:${++calls}`,
+            ['request-scope', 'one']
+        )
+        const other = defineCache(
+            async (id: string) => `other:${id}:${++calls}`,
+            ['request-scope', 'two']
+        )
+
+        const values = await requestContext.run({ request, config: {} }, async () => [
+            await operation('a'),
+            await operation('a'),
+            await operation('b'),
+            await other('a'),
+        ])
+        expect(values).toEqual(['a:1', 'a:1', 'b:2', 'other:a:3'])
+        expect(calls).toBe(3)
+    })
+
+    it('runs request-scope calls directly when no request context is active', async () => {
+        let calls = 0
+        const operation = defineCache(async (value: string) => `${value}:${++calls}`, ['no-context'])
+        expect(await operation('x')).toBe('x:1')
+        expect(await operation('x')).toBe('x:2')
+    })
+
+    it('avoids global key collisions when keyParts contain separators', async () => {
+        const unique = `${Date.now()}-${Math.random()}`
+        let calls = 0
+        const first = defineCache(
+            async (value: string) => `first:${value}:${++calls}`,
+            ['a:b', 'c', unique],
+            { scope: 'global' }
+        )
+        const second = defineCache(
+            async (value: string) => `second:${value}:${++calls}`,
+            ['a', 'b:c', unique],
+            { scope: 'global' }
+        )
+
+        expect(await first('x')).toBe('first:x:1')
+        expect(await second('x')).toBe('second:x:2')
+        expect(await first('x')).toBe('first:x:1')
+        expect(await second('x')).toBe('second:x:2')
+    })
+
+    it('unstable_cache caches repeated calls, invalidates by tag, and expires by TTL', async () => {
+        vi.useFakeTimers()
+        const unique = `${Date.now()}-${Math.random()}`
+        const tag = `unstable-tag-${unique}`
+        let calls = 0
+        const operation = unstable_cache(
+            async (value: string) => `${value}:${++calls}`,
+            ['unstable', unique],
+            { scope: 'global', tags: [tag], ttl: 1 }
+        )
+
+        expect(await operation('x')).toBe('x:1')
+        expect(await operation('x')).toBe('x:1')
+        expect(calls).toBe(1)
+
+        expect(await operation('y')).toBe('y:2')
+        expect(calls).toBe(2)
+
+        expect(cache.invalidateTag(tag)).toBe(2)
+        expect(await operation('x')).toBe('x:3')
+        expect(calls).toBe(3)
+
+        vi.advanceTimersByTime(1000)
+        expect(await operation('x')).toBe('x:3')
+        vi.advanceTimersByTime(1)
+        expect(await operation('x')).toBe('x:4')
+        expect(calls).toBe(4)
+    })
+})
