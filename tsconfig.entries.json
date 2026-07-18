@@ -1,0 +1,15 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "rootDir": ".",
+        "noEmit": true,
+        "declaration": false,
+        "declarationMap": false
+    },
+    "include": [
+        "entries/**/*",
+        "src/types/global.d.ts",
+        "src/types/app-contract.d.ts",
+        "src/types/virtual.d.ts"
+    ]
+}

@@ -34,7 +34,8 @@
         "lint:fix": "biome lint --write src entries tests scripts",
         "format": "biome format --write src entries tests scripts",
         "check:boundaries": "node scripts/check-boundaries.mjs",
-        "build": "tsdown && node scripts/check-dist-boundaries.mjs"
+        "build": "tsdown && node scripts/check-dist-boundaries.mjs",
+        "typecheck": "tsc --noEmit && tsc -p tsconfig.entries.json"
     },
     "peerDependencies": {
         "@types/node": ">=22.0.0",
@@ -87,5 +88,22 @@
     "engines": {
         "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
     },
-    "packageManager": "pnpm@10.27.0"
+    "packageManager": "pnpm@10.27.0",
+    "imports": {
+        "#entry-runtime/rsc": {
+            "types": "./dist/entry-runtime/rsc.d.ts",
+            "import": "./dist/entry-runtime/rsc.js",
+            "default": "./dist/entry-runtime/rsc.js"
+        },
+        "#entry-runtime/ssr": {
+            "types": "./dist/entry-runtime/ssr.d.ts",
+            "import": "./dist/entry-runtime/ssr.js",
+            "default": "./dist/entry-runtime/ssr.js"
+        },
+        "#entry-runtime/client": {
+            "types": "./dist/entry-runtime/client.d.ts",
+            "import": "./dist/entry-runtime/client.js",
+            "default": "./dist/entry-runtime/client.js"
+        }
+    }
 }
