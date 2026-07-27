@@ -1,238 +1,120 @@
-import type { IncomingMessage, ServerResponse } from 'http';
-import { createServer } from 'http';
-import { stat, readFile } from 'fs/promises';
-import { join, extname } from 'path';
-import { pathToFileURL } from 'url';
-import { createReadStream } from 'fs';
-import { pipeline } from 'stream/promises';
-import { createGzip, createBrotliCompress } from 'zlib';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createServer, type Server } from 'node:http';
+import { createRequire } from 'node:module';
+import { resolve, extname } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { MIME_TYPES, serveStaticFile, type CspMode } from './node-static.js';
+import {
+    addServerTiming,
+    sendPlainError,
+    toWebRequest,
+    validateNodeRequest,
+    writeWebResponse,
+} from './node-http.js';
+import { isPayloadTooLargeError } from '../../shared/utils/http-errors.js';
 
+export { acceptedEncoding, parseRange, safeStaticPath } from './node-static.js';
 
 export interface NodeAdapterOptions {
     port?: number;
     hostname?: string;
+    rootDir?: string;
     compression?: boolean;
     staticDir?: string;
     serverDir?: string;
     debug?: boolean;
+    maxBodySize?: number;
+    allowedOrigins?: string[];
+    trustSameSite?: boolean;
+    exemptPaths?: string[];
+    cspMode?: CspMode;
+    trustProxy?: boolean;
     onRequest?: (req: IncomingMessage, res: ServerResponse) => Promise<boolean>;
 }
 
-const MIME_TYPES: Record<string, string> = {
-    '.html': 'text/html; charset=utf-8',
-    '.js': 'application/javascript; charset=utf-8',
-    '.mjs': 'application/javascript; charset=utf-8',
-    '.css': 'text/css; charset=utf-8',
-    '.json': 'application/json; charset=utf-8',
-    '.png': 'image/png',
-    '.jpg': 'image/jpeg',
-    '.jpeg': 'image/jpeg',
-    '.gif': 'image/gif',
-    '.svg': 'image/svg+xml',
-    '.ico': 'image/x-icon',
-    '.webp': 'image/webp',
-    '.avif': 'image/avif',
-    '.woff': 'font/woff',
-    '.woff2': 'font/woff2',
-    '.ttf': 'font/ttf',
-    '.eot': 'application/vnd.ms-fontobject',
+const requestPathname = (req: IncomingMessage): string => {
+    try {
+        return new URL(req.url || '/', 'http://localhost').pathname;
+    } catch {
+        return '/';
+    }
 };
 
-const COMPRESSIBLE_TYPES = [
-    'text/',
-    'application/javascript',
-    'application/json',
-    'image/svg+xml',
-];
+// server module lives in build output (maybe outside the Vite root), so force Node's native ESM import
+const nativeImport = new Function('specifier', 'return import(specifier)') as (
+    specifier: string
+) => Promise<{ default: (request: Request) => Promise<Response> }>;
 
-function getMimeType(filePath: string): string {
-    const ext = extname(filePath).toLowerCase();
-    return MIME_TYPES[ext] || 'application/octet-stream';
-}
+const serverModuleCache = new Map<
+    string,
+    Promise<{ default: (request: Request) => Promise<Response> }>
+>();
 
-function shouldCompress(mimeType: string): boolean {
-    return COMPRESSIBLE_TYPES.some((type) => mimeType.startsWith(type));
-}
-
-function getAcceptedEncoding(req: IncomingMessage): 'br' | 'gzip' | null {
-    const acceptEncoding = req.headers['accept-encoding'] || '';
-
-    if (acceptEncoding.includes('br')) return 'br';
-    if (acceptEncoding.includes('gzip')) return 'gzip';
-    return null;
-}
-
-let cachedCssLinks: string | null = null;
-
-async function loadCssLinks(serverDir: string): Promise<string> {
-    if (cachedCssLinks !== null) return cachedCssLinks;
-
-    try {
-        const manifestPath = join(process.cwd(), serverDir, '__vite_rsc_assets_manifest.js');
-        const content = await readFile(manifestPath, 'utf-8');
-        const match = content.match(/export default (\{[\s\S]*\})/)
-        if (!match) {
-            cachedCssLinks = '';
-            return '';
+const loadServerModule = (
+    serverPath: string
+): Promise<{ default: (request: Request) => Promise<Response> }> => {
+    const cached = serverModuleCache.get(serverPath);
+    if (cached) return cached;
+    const pending = (async () => {
+        try {
+            return await nativeImport(pathToFileURL(serverPath).href);
+        } catch (error) {
+            const code = error && typeof error === 'object' && 'code' in error
+                ? (error as { code?: unknown }).code
+                : undefined;
+            if (code !== 'ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING') throw error;
+            // some VM runners drop the dynamic-import callback for Function code; require() still loads ESM (no TLA)
+            return createRequire(import.meta.url)(serverPath) as {
+                default: (request: Request) => Promise<Response>;
+            };
         }
-
-        const manifest = new Function(`return ${match[1]}`)();
-        const cssFiles: string[] = [];
-
-        if (manifest.serverResources) {
-            for (const resource of Object.values(manifest.serverResources) as Array<{ css?: string[] }>) {
-                if (resource.css) cssFiles.push(...resource.css);
-            }
-        }
-
-        cachedCssLinks = cssFiles
-            .map(css => `<link rel="stylesheet" href="${css}">`)
-            .join('\n');
-        return cachedCssLinks;
-    } catch {
-        cachedCssLinks = '';
-        return '';
-    }
-}
-
-function cssTransform(links: string): TransformStream<Uint8Array, Uint8Array> {
-    let injected = false;
-    const encoder = new TextEncoder();
-    const decoder = new TextDecoder();
-
-    return new TransformStream({
-        transform(chunk, controller) {
-            if (injected || !links) {
-                controller.enqueue(chunk);
-                return;
-            }
-
-            const text = decoder.decode(chunk, { stream: true });
-            const headMatch = text.match(/<head[^>]*>/i);
-
-            if (headMatch) {
-                injected = true;
-                const idx = text.indexOf(headMatch[0]) + headMatch[0].length;
-                const modified = text.slice(0, idx) + '\n' + links + text.slice(idx);
-                controller.enqueue(encoder.encode(modified));
-            } else {
-                controller.enqueue(chunk);
-            }
-        }
+    })();
+    serverModuleCache.set(serverPath, pending);
+    void pending.catch(() => {
+        if (serverModuleCache.get(serverPath) === pending) serverModuleCache.delete(serverPath);
     });
-}
+    return pending;
+};
 
-async function serveStaticFile(
-    filePath: string,
-    req: IncomingMessage,
-    res: ServerResponse,
-    options: NodeAdapterOptions
-): Promise<boolean> {
-    try {
-        const stats = await stat(filePath);
-
-        if (!stats.isFile()) {
-            return false;
-        }
-
-        const mimeType = getMimeType(filePath);
-        const encoding = options.compression && shouldCompress(mimeType)
-            ? getAcceptedEncoding(req)
-            : null;
-
-
-        res.setHeader('Content-Type', mimeType);
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-
-        if (encoding) {
-            res.setHeader('Content-Encoding', encoding);
-            res.setHeader('Vary', 'Accept-Encoding');
-        }
-
-        const readStream = createReadStream(filePath);
-
-        if (encoding === 'br') {
-            await pipeline(readStream, createBrotliCompress(), res);
-        } else if (encoding === 'gzip') {
-            await pipeline(readStream, createGzip(), res);
-        } else {
-            await pipeline(readStream, res);
-        }
-
-        return true;
-    } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-            return false;
-        }
-        throw error;
-    }
-}
-
-async function handleSSR(
+const handleSSR = async (
     req: IncomingMessage,
     res: ServerResponse,
     serverDir: string,
-    debug: boolean
-): Promise<void> {
+    debug: boolean,
+    options: NodeAdapterOptions
+): Promise<void> => {
+    const serverPath = resolve(options.rootDir ?? process.cwd(), serverDir, 'index.js');
+    const { default: handler } = await loadServerModule(serverPath);
+
+    const maxBodySize = validateNodeRequest(req, res, options);
+    if (maxBodySize === null) return;
+
+    const request = toWebRequest(req, res, maxBodySize, options.trustProxy ?? false);
+    const renderStart = performance.now();
+
+    let response: Response;
     try {
-        const serverPath = join(process.cwd(), serverDir, 'index.js');
-        const { default: handler } = await import(pathToFileURL(serverPath).href);
-
-        const url = new URL(req.url || '/', `http://${req.headers.host}`);
-        const request = new Request(url, {
-            method: req.method,
-            headers: req.headers as HeadersInit,
-        });
-        const response = await handler(request);
-
-        res.statusCode = response.status;
-        response.headers.forEach((value: string, key: string) => {
-            res.setHeader(key, value);
-        });
-
-        if (response.body) {
-            const cssLinks = await loadCssLinks(serverDir);
-            const transformedStream = cssLinks
-                ? response.body.pipeThrough(cssTransform(cssLinks))
-                : response.body;
-
-            const reader = transformedStream.getReader();
-
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                res.write(value);
-            }
-        }
-
-        res.end();
+        response = await handler(request);
+        addServerTiming(response, performance.now() - renderStart);
     } catch (error) {
-        debug && console.error('[Hedhop Node] SSR:', error);
-        res.statusCode = 500;
-        res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.end(`
-            <!DOCTYPE html>
-            <html>
-                <head><title>500 - Internal Server Error</title></head>
-                <body>
-                    <h1>500 - Internal Server Error</h1>
-                    <p>An error occurred while rendering the page.</p>
-                    ${debug ? `<pre>${error}</pre>` : ''}
-                </body>
-            </html>
-        `);
+        if (isPayloadTooLargeError(error)) {
+            sendPlainError(res, 413, 'Payload Too Large', options.cspMode);
+            return;
+        }
+        throw error;
     }
-}
 
-async function handleRequest(
+    await writeWebResponse(req, res, response, { debug, cspMode: options.cspMode });
+};
+
+const handleRequest = async (
     req: IncomingMessage,
     res: ServerResponse,
     options: NodeAdapterOptions
-): Promise<void> {
+): Promise<void> => {
     const { staticDir = 'dist/client', serverDir = 'dist/rsc', debug = false } = options;
-    const url = req.url || '/';
 
-    debug && console.log('[Hedhop Node]', req.method, url);
+    debug && console.log('[Hedhop Node]', req.method, req.url);
 
     try {
         if (options.onRequest) {
@@ -240,44 +122,51 @@ async function handleRequest(
             if (handled) return;
         }
 
-        const staticPath = join(process.cwd(), staticDir, url);
-        const served = await serveStaticFile(staticPath, req, res, options);
+        const pathname = requestPathname(req);
+        const staticRoot = resolve(options.rootDir ?? process.cwd(), staticDir);
+        const served = await serveStaticFile(staticRoot, pathname, req, res, options);
+        if (served) return;
 
-        if (served) {
-            return;
-        }
-
-        const ext = extname(url).toLowerCase();
+        const ext = extname(pathname).toLowerCase();
         if (ext && MIME_TYPES[ext]) {
-            res.statusCode = 404;
-            res.end('Not Found');
+            sendPlainError(res, 404, 'Not Found', options.cspMode);
             return;
         }
 
-        await handleSSR(req, res, serverDir, debug);
+        await handleSSR(req, res, serverDir, debug, options);
     } catch (error) {
         debug && console.error('[Hedhop Node] Request:', error);
 
         if (!res.headersSent) {
-            res.statusCode = 500;
-            res.setHeader('Content-Type', 'text/plain');
-            res.end('Internal Server Error');
+            sendPlainError(res, 500, 'Internal Server Error', options.cspMode);
+        } else {
+            res.destroy();
         }
     }
-}
+};
 
-export function createNodeServer(options: NodeAdapterOptions = {}) {
-    const {
-        port = 7105,
-        hostname = '0.0.0.0',
-        compression = true,
-        debug = false,
-    } = options;
+const configureServerTimeouts = (server: Server): void => {
+    server.keepAliveTimeout = 65_000;
+    server.headersTimeout = 66_000;
+    server.requestTimeout = 30_000;
+    server.timeout = 30_000;
+    server.maxHeadersCount = 100;
+    server.maxRequestsPerSocket = 1_000;
+};
 
-    const server = createServer((req, res) => {
-        handleRequest(req, res, { ...options, compression, debug });
+const attachServerErrorHandlers = (server: Server, debug: boolean): void => {
+    server.on('connection', (socket) => {
+        socket.on('error', (error) => {
+            debug && console.error('[Hedhop Node] socket error:', error.message);
+        });
     });
 
+    server.on('clientError', (_error, socket) => {
+        if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+    });
+};
+
+const installShutdownHandlers = (server: Server, debug: boolean): void => {
     const shutdown = () => {
         debug && console.log('[Hedhop Node] Shutting down...');
         server.close(() => {
@@ -288,40 +177,70 @@ export function createNodeServer(options: NodeAdapterOptions = {}) {
         setTimeout(() => {
             debug && console.log('[Hedhop Node] Force shutdown');
             process.exit(1);
-        }, 10_000);
+        }, 10_000).unref();
     };
 
-    process.on('SIGTERM', shutdown);
-    process.on('SIGINT', shutdown);
+    process.once('SIGTERM', shutdown);
+    process.once('SIGINT', shutdown);
+};
+
+const listenServer = (server: Server, port: number, hostname: string): Promise<{ port: number; hostname: string }> =>
+    new Promise<{ port: number; hostname: string }>((resolvePromise, reject) => {
+        const errorHandler = (err: Error) => reject(err);
+        server.once('error', errorHandler);
+
+        server.listen(port, hostname, () => {
+            server.removeListener('error', errorHandler);
+            const address = server.address();
+            const actualPort = typeof address === 'object' && address ? address.port : port;
+            console.log(`Hedhop server listening on http://${hostname}:${actualPort}`);
+            resolvePromise({ port: actualPort, hostname });
+        });
+    });
+
+const closeServer = (server: Server): Promise<void> =>
+    new Promise<void>((resolvePromise, reject) => {
+        server.close((err) => {
+            if (err) reject(err);
+            else resolvePromise();
+        });
+    });
+
+export const createNodeServer = (options: NodeAdapterOptions = {}) => {
+    const {
+        port = 7105,
+        hostname = '127.0.0.1',
+        compression = true,
+        debug = false,
+    } = options;
+
+    const server = createServer((req, res) => {
+        void handleRequest(req, res, { ...options, compression, debug });
+    });
+
+    configureServerTimeouts(server);
+    attachServerErrorHandlers(server, debug);
+    installShutdownHandlers(server, debug);
 
     return {
         server,
-        listen: () => {
-            return new Promise<void>((resolve, reject) => {
-                const errorHandler = (err: Error) => reject(err);
-                server.once('error', errorHandler);
-
-                server.listen(port, hostname, () => {
-                    server.removeListener('error', errorHandler);
-                    console.log(`🚀 Hedhop server listening on http://${hostname}:${port}`);
-                    resolve();
-                });
-            });
-        },
-        close: () => {
-            return new Promise<void>((resolve, reject) => {
-                server.close((err) => {
-                    if (err) reject(err);
-                    else resolve();
-                });
-            });
-        },
+        listen: () => listenServer(server, port, hostname),
+        close: () => closeServer(server),
     };
-}
+};
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMainModule = (): boolean => {
+    const entry = process.argv[1];
+    if (!entry) return false;
+    const current = pathToFileURL(resolve(entry)).href;
+    const normalize = (value: string): string =>
+        process.platform === 'win32' ? value.toLowerCase() : value;
+    return normalize(import.meta.url) === normalize(current);
+};
+
+if (isMainModule()) {
     const port = parseInt(process.env.PORT || '7105', 10);
-    const hostname = process.env.HOST || '0.0.0.0';
+    const hostname = process.env.HOST || '127.0.0.1';
     const debug = process.env.DEBUG === 'true';
 
     const { listen } = createNodeServer({
