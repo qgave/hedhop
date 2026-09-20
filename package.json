@@ -33,7 +33,7 @@
         "lint": "biome lint src entries tests scripts",
         "lint:fix": "biome lint --write src entries tests scripts",
         "format": "biome format --write src entries tests scripts",
-        "check:boundaries": "node scripts/check-boundaries.mjs",
+        "check:boundaries": "node scripts/check-boundaries.mjs && depcruise src entries --config .dependency-cruiser.cjs --output-type err",
         "build": "tsdown && node scripts/check-dist-boundaries.mjs",
         "typecheck": "tsc --noEmit && tsc -p tsconfig.entries.json",
         "lint:types": "eslint src entries"
@@ -89,7 +89,8 @@
         "eslint": "10.2.1",
         "typescript-eslint": "8.58.2",
         "eslint-plugin-react-hooks": "7.1.1",
-        "globals": "17.5.0"
+        "globals": "17.5.0",
+        "dependency-cruiser": "18.2.0"
     },
     "engines": {
         "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
