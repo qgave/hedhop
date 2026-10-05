@@ -112,5 +112,63 @@
             "import": "./dist/entry-runtime/client.js",
             "default": "./dist/entry-runtime/client.js"
         }
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js",
+            "default": "./dist/index.js"
+        },
+        "./client": {
+            "types": "./dist/client.d.ts",
+            "import": "./dist/client.js",
+            "default": "./dist/client.js"
+        },
+        "./server": {
+            "types": "./dist/server.d.ts",
+            "import": "./dist/server.js",
+            "default": "./dist/server.js"
+        },
+        "./components": {
+            "types": "./dist/components.d.ts",
+            "import": "./dist/components.js",
+            "default": "./dist/components.js"
+        },
+        "./vite": {
+            "types": "./dist/vite.d.ts",
+            "import": "./dist/vite.js",
+            "default": "./dist/vite.js"
+        },
+        "./data": {
+            "types": "./dist/data.d.ts",
+            "import": "./dist/data.js",
+            "default": "./dist/data.js"
+        },
+        "./adapters/node": {
+            "types": "./dist/integrations/adapters/node.d.ts",
+            "import": "./dist/integrations/adapters/node.js",
+            "default": "./dist/integrations/adapters/node.js"
+        },
+        "./adapters/vercel": {
+            "types": "./dist/integrations/adapters/vercel.d.ts",
+            "import": "./dist/integrations/adapters/vercel.js",
+            "default": "./dist/integrations/adapters/vercel.js"
+        },
+        "./adapters/cloudflare": {
+            "types": "./dist/integrations/adapters/cloudflare.d.ts",
+            "import": "./dist/integrations/adapters/cloudflare.js",
+            "default": "./dist/integrations/adapters/cloudflare.js"
+        },
+        "./config": {
+            "types": "./dist/config.d.ts",
+            "import": "./dist/config.js",
+            "default": "./dist/config.js"
+        },
+        "./api": {
+            "types": "./dist/api.d.ts",
+            "import": "./dist/api.js",
+            "default": "./dist/api.js"
+        },
+        "./package.json": "./package.json"
     }
 }
