@@ -1,0 +1,17 @@
+[
+    {
+        "name": "client entry",
+        "path": "dist/client.js",
+        "limit": "5 kB"
+    },
+    {
+        "name": "components entry",
+        "path": "dist/components.js",
+        "limit": "1 kB"
+    },
+    {
+        "name": "root entry",
+        "path": "dist/index.js",
+        "limit": "3 kB"
+    }
+]

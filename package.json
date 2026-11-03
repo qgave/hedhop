@@ -37,7 +37,8 @@
         "build": "tsdown && node scripts/check-dist-boundaries.mjs",
         "typecheck": "tsc --noEmit && tsc -p tsconfig.entries.json",
         "lint:types": "eslint src entries",
-        "test:mutation": "stryker run"
+        "test:mutation": "stryker run",
+        "size": "size-limit"
     },
     "peerDependencies": {
         "@types/node": ">=22.0.0",
@@ -94,7 +95,9 @@
         "globals": "17.5.0",
         "dependency-cruiser": "18.2.0",
         "@stryker-mutator/core": "10.1.1",
-        "@stryker-mutator/vitest-runner": "10.1.1"
+        "@stryker-mutator/vitest-runner": "10.1.1",
+        "size-limit": "14.3.0",
+        "@size-limit/file": "14.3.0"
     },
     "engines": {
         "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
