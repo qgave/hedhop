@@ -38,7 +38,8 @@
         "typecheck": "tsc --noEmit && tsc -p tsconfig.entries.json",
         "lint:types": "eslint src entries",
         "test:mutation": "stryker run",
-        "size": "size-limit"
+        "size": "size-limit",
+        "check:pkg": "node scripts/check-package.mjs"
     },
     "peerDependencies": {
         "@types/node": ">=22.0.0",
