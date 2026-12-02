@@ -39,7 +39,8 @@
         "lint:types": "eslint src entries",
         "test:mutation": "stryker run",
         "size": "size-limit",
-        "check:pkg": "node scripts/check-package.mjs"
+        "check:pkg": "node scripts/check-package.mjs",
+        "test:types": "tsc -p tests/types/tsconfig.json"
     },
     "peerDependencies": {
         "@types/node": ">=22.0.0",
