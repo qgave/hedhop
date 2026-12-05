@@ -40,7 +40,9 @@
         "test:mutation": "stryker run",
         "size": "size-limit",
         "check:pkg": "node scripts/check-package.mjs",
-        "test:types": "tsc -p tests/types/tsconfig.json"
+        "test:types": "tsc -p tests/types/tsconfig.json",
+        "check:unused": "knip",
+        "check:unused:production": "knip --production"
     },
     "peerDependencies": {
         "@types/node": ">=22.0.0",
@@ -102,7 +104,8 @@
         "@size-limit/file": "14.3.0",
         "@playwright/test": "1.65.0",
         "publint": "0.3.25",
-        "@arethetypeswrong/cli": "0.18.2"
+        "@arethetypeswrong/cli": "0.18.2",
+        "knip": "6.51.0"
     },
     "engines": {
         "node": "^22.18.0 || ^24.11.0 || >=26.0.0"

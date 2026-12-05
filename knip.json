@@ -1,0 +1,26 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema.json",
+    "entry": [
+        "entries/*.tsx!",
+        "scripts/*.mjs"
+    ],
+    "project": [
+        "src/**/*.{ts,tsx}!",
+        "entries/**/*.tsx!",
+        "scripts/**/*.mjs"
+    ],
+    "ignoreExportsUsedInFile": {
+        "interface": true,
+        "type": true
+    },
+    "ignoreDependencies": [
+        "@arethetypeswrong/cli"
+    ],
+    "ignoreUnresolved": [
+        "/src/app"
+    ],
+    "ignoreIssues": {
+        "src/integrations/adapters/vercel.ts": ["duplicates"],
+        "src/integrations/adapters/cloudflare.ts": ["duplicates"]
+    }
+}
