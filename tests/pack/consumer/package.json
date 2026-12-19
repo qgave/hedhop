@@ -1,0 +1,27 @@
+{
+    "name": "hedhop-pack-consumer",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "packageManager": "pnpm@12.30.1",
+    "scripts": {
+        "typecheck": "tsc --noEmit",
+        "typecheck:nodenext": "tsc -p tsconfig.nodenext.json",
+        "verify": "node scripts/verify-imports.mjs"
+    },
+    "dependencies": {
+        "@vitejs/plugin-react": "6.3.1",
+        "@vitejs/plugin-rsc": "0.5.41",
+        "hedhop": "file:./hedhop.tgz",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "react-server-dom-webpack": "19.3.1",
+        "vite": "8.4.4"
+    },
+    "devDependencies": {
+        "@types/node": "26.6.12",
+        "@types/react": "19.3.4",
+        "@types/react-dom": "19.3.0",
+        "typescript": "6.0.3"
+    }
+}
