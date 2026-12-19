@@ -1,6 +1,6 @@
 {
     "name": "hedhop",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "description": "A React meta-framework with RSC support, file-based routing, and streaming SSR",
     "keywords": [
         "react",
@@ -13,6 +13,11 @@
         "streaming"
     ],
     "license": "MIT",
+    "author": "qgave (https://github.com/qgave)",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/qgave/hedhop.git"
+    },
     "type": "module",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
@@ -21,113 +26,9 @@
     },
     "files": [
         "dist",
-        "entries"
+        "entries",
+        "CHANGELOG.md"
     ],
-    "scripts": {
-        "test": "vitest run",
-        "test:watch": "vitest",
-        "test:unit": "vitest run --project unit --project adapter-runtime",
-        "test:integration": "vitest run --project integration",
-        "test:property": "vitest run --project property",
-        "test:coverage": "vitest run --coverage",
-        "lint": "biome lint src entries tests scripts",
-        "lint:fix": "biome lint --write src entries tests scripts",
-        "format": "biome format --write src entries tests scripts",
-        "check:boundaries": "node scripts/check-boundaries.mjs && depcruise src entries --config .dependency-cruiser.cjs --output-type err",
-        "build": "tsdown && node scripts/check-dist-boundaries.mjs",
-        "typecheck": "tsc --noEmit && tsc -p tsconfig.entries.json",
-        "lint:types": "eslint src entries",
-        "test:mutation": "stryker run",
-        "size": "size-limit",
-        "check:pkg": "node scripts/check-package.mjs",
-        "test:types": "tsc -p tests/types/tsconfig.json",
-        "check:unused": "knip",
-        "check:unused:production": "knip --production"
-    },
-    "peerDependencies": {
-        "@types/node": ">=22.0.0",
-        "@types/react": "^19.0.0",
-        "@types/react-dom": "^19.0.0",
-        "@vitejs/plugin-react": "^6.0.0",
-        "@vitejs/plugin-rsc": "~0.5.41",
-        "react": "~19.3.1",
-        "react-dom": "~19.3.1",
-        "react-server-dom-webpack": "~19.3.1",
-        "vite": "^8.0.0"
-    },
-    "peerDependenciesMeta": {
-        "@types/node": {
-            "optional": true
-        },
-        "@types/react": {
-            "optional": true
-        },
-        "@types/react-dom": {
-            "optional": true
-        }
-    },
-    "dependencies": {
-        "@rollup/pluginutils": "5.6.1",
-        "@vercel/nft": "1.11.23",
-        "cac": "7.1.1",
-        "es-module-lexer": "3.0.6",
-        "fast-glob": "3.3.3",
-        "zod": "4.6.7"
-    },
-    "devDependencies": {
-        "@arethetypeswrong/cli": "0.18.6",
-        "@biomejs/biome": "2.6.11",
-        "@playwright/test": "1.66.1",
-        "@size-limit/file": "14.3.0",
-        "@stryker-mutator/core": "10.2.0",
-        "@stryker-mutator/vitest-runner": "10.2.0",
-        "@testing-library/dom": "10.4.2",
-        "@testing-library/react": "16.3.3",
-        "@types/node": "26.6.12",
-        "@types/react": "19.3.4",
-        "@types/react-dom": "19.3.0",
-        "@vitejs/plugin-react": "6.3.1",
-        "@vitejs/plugin-rsc": "0.5.41",
-        "@vitest/coverage-v8": "5.1.2",
-        "dependency-cruiser": "18.9.1",
-        "eslint": "10.17.0",
-        "eslint-plugin-react-hooks": "7.1.1",
-        "fast-check": "5.0.1",
-        "globals": "17.15.0",
-        "jsdom": "31.3.0",
-        "knip": "6.57.0",
-        "publint": "0.3.25",
-        "react": "19.3.1",
-        "react-dom": "19.3.1",
-        "react-server-dom-webpack": "19.3.1",
-        "size-limit": "14.3.0",
-        "tsdown": "0.23.11",
-        "typescript": "6.0.3",
-        "typescript-eslint": "8.76.0",
-        "vite": "8.4.4",
-        "vitest": "5.1.2"
-    },
-    "engines": {
-        "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
-    },
-    "packageManager": "pnpm@12.30.1",
-    "imports": {
-        "#entry-runtime/rsc": {
-            "types": "./dist/entry-runtime/rsc.d.ts",
-            "import": "./dist/entry-runtime/rsc.js",
-            "default": "./dist/entry-runtime/rsc.js"
-        },
-        "#entry-runtime/ssr": {
-            "types": "./dist/entry-runtime/ssr.d.ts",
-            "import": "./dist/entry-runtime/ssr.js",
-            "default": "./dist/entry-runtime/ssr.js"
-        },
-        "#entry-runtime/client": {
-            "types": "./dist/entry-runtime/client.d.ts",
-            "import": "./dist/entry-runtime/client.js",
-            "default": "./dist/entry-runtime/client.js"
-        }
-    },
     "exports": {
         ".": {
             "types": "./dist/index.d.ts",
@@ -185,5 +86,124 @@
             "default": "./dist/api.js"
         },
         "./package.json": "./package.json"
-    }
+    },
+    "imports": {
+        "#entry-runtime/rsc": {
+            "types": "./dist/entry-runtime/rsc.d.ts",
+            "import": "./dist/entry-runtime/rsc.js",
+            "default": "./dist/entry-runtime/rsc.js"
+        },
+        "#entry-runtime/ssr": {
+            "types": "./dist/entry-runtime/ssr.d.ts",
+            "import": "./dist/entry-runtime/ssr.js",
+            "default": "./dist/entry-runtime/ssr.js"
+        },
+        "#entry-runtime/client": {
+            "types": "./dist/entry-runtime/client.d.ts",
+            "import": "./dist/entry-runtime/client.js",
+            "default": "./dist/entry-runtime/client.js"
+        }
+    },
+    "scripts": {
+        "build": "tsdown && node scripts/check-dist-boundaries.mjs",
+        "prepack": "npm run build",
+        "typecheck": "tsc --noEmit && tsc -p tsconfig.entries.json",
+        "check": "pnpm typecheck && pnpm lint && pnpm lint:types && pnpm check:boundaries && pnpm check:unused && pnpm check:unused:production && pnpm test && pnpm test:types",
+        "check:boundaries": "node scripts/check-boundaries.mjs && depcruise src entries --config .dependency-cruiser.cjs --output-type err",
+        "check:unused": "knip",
+        "check:unused:production": "knip --production",
+        "size": "size-limit",
+        "check:pkg": "node scripts/check-package.mjs",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "test:unit": "vitest run --project unit --project adapter-runtime",
+        "test:integration": "vitest run --project integration",
+        "test:property": "vitest run --project property",
+        "test:mutation": "stryker run",
+        "test:coverage": "vitest run --coverage",
+        "lint": "biome lint src entries tests scripts",
+        "lint:types": "eslint src entries",
+        "lint:fix": "biome lint --write src entries tests scripts",
+        "format": "biome format --write src entries tests scripts",
+        "test:types": "tsc -p tests/types/tsconfig.json"
+    },
+    "peerDependencies": {
+        "@types/node": ">=22.0.0",
+        "@types/react": "^19.0.0",
+        "@types/react-dom": "^19.0.0",
+        "@vitejs/plugin-react": "^6.0.0",
+        "@vitejs/plugin-rsc": "~0.5.41",
+        "react": "~19.3.1",
+        "react-dom": "~19.3.1",
+        "react-server-dom-webpack": "~19.3.1",
+        "vite": "^8.0.0"
+    },
+    "dependencies": {
+        "@rollup/pluginutils": "5.6.1",
+        "@vercel/nft": "1.11.23",
+        "cac": "7.1.1",
+        "es-module-lexer": "3.0.6",
+        "fast-glob": "3.3.3",
+        "zod": "4.6.7"
+    },
+    "devDependencies": {
+        "@arethetypeswrong/cli": "0.18.6",
+        "@biomejs/biome": "2.6.11",
+        "@playwright/test": "1.66.1",
+        "@size-limit/file": "14.3.0",
+        "@stryker-mutator/core": "10.2.0",
+        "@stryker-mutator/vitest-runner": "10.2.0",
+        "@testing-library/dom": "10.4.2",
+        "@testing-library/react": "16.3.3",
+        "@types/node": "26.6.12",
+        "@types/react": "19.3.4",
+        "@types/react-dom": "19.3.0",
+        "@vitejs/plugin-react": "6.3.1",
+        "@vitejs/plugin-rsc": "0.5.41",
+        "@vitest/coverage-v8": "5.1.2",
+        "dependency-cruiser": "18.9.1",
+        "eslint": "10.17.0",
+        "eslint-plugin-react-hooks": "7.1.1",
+        "fast-check": "5.0.1",
+        "globals": "17.15.0",
+        "jsdom": "31.3.0",
+        "knip": "6.57.0",
+        "publint": "0.3.25",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "react-server-dom-webpack": "19.3.1",
+        "size-limit": "14.3.0",
+        "tsdown": "0.23.11",
+        "typescript": "6.0.3",
+        "typescript-eslint": "8.76.0",
+        "vite": "8.4.4",
+        "vitest": "5.1.2"
+    },
+    "homepage": "https://github.com/qgave/hedhop#readme",
+    "bugs": {
+        "url": "https://github.com/qgave/hedhop/issues"
+    },
+    "engines": {
+        "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+    },
+    "packageManager": "pnpm@12.30.1",
+    "publishConfig": {
+        "access": "public",
+        "provenance": true,
+        "registry": "https://registry.npmjs.org/"
+    },
+    "peerDependenciesMeta": {
+        "@types/node": {
+            "optional": true
+        },
+        "@types/react": {
+            "optional": true
+        },
+        "@types/react-dom": {
+            "optional": true
+        }
+    },
+    "sideEffects": [
+        "entries/*"
+    ]
 }
