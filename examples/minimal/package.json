@@ -1,0 +1,28 @@
+{
+  "name": "hedhop-minimal-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "hedhop dev",
+    "build": "hedhop build",
+    "start": "hedhop start",
+    "preview": "hedhop preview",
+    "check": "hedhop check"
+  },
+  "dependencies": {
+    "hedhop": "^2.0.0",
+    "react": "~19.3.1",
+    "react-dom": "~19.3.1",
+    "react-server-dom-webpack": "~19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-rsc": "~0.5.41",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4"
+  }
+}
