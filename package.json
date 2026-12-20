@@ -22,7 +22,7 @@
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "bin": {
-        "hedhop": "./dist/cli/index.js"
+        "hedhop": "dist/cli/index.js"
     },
     "files": [
         "dist",
@@ -189,7 +189,6 @@
     "packageManager": "pnpm@12.30.1",
     "publishConfig": {
         "access": "public",
-        "provenance": true,
         "registry": "https://registry.npmjs.org/"
     },
     "peerDependenciesMeta": {

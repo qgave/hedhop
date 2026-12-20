@@ -71,7 +71,7 @@ describe('package metadata', () => {
             expect(entry.default).toBe(entry.import)
             expect(entry.types).toBe(String(entry.import).replace(/\.js$/, '.d.ts'))
         }
-        expect(pkg.bin).toEqual({ hedhop: './dist/cli/index.js' })
+        expect(pkg.bin).toEqual({ hedhop: 'dist/cli/index.js' })
         for (const file of ['CHANGELOG.md', 'SECURITY.md', 'docs/MIGRATION.md']) {
             expect(fs.existsSync(path.join(packageRoot, file))).toBe(true)
         }
